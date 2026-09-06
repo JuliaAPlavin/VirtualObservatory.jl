@@ -35,15 +35,13 @@ function find_capability_url(service_uri, capability, registry_url)
 
     caps_file = download(caps_url)
     final_url = @p let
-        VOTables.StringView(VOTables.mmap(caps_file))
-        VOTables.parsexml
-        VOTables.root
-        @aside ns = VOTables._namespaces(__)
-        VOTables._findall("ns:capability[@standardID='$capability']", __, ns)
+        EzXML.readxml(caps_file)
+        EzXML.root
+        EzXML.findall("./*[local-name()='capability' and @standardID='$capability']")
         only
-        VOTables._findall("ns:interface/accessURL", __, ns)
+        EzXML.findall("./*[local-name()='interface']/*[local-name()='accessURL']")
         only
-        VOTables.nodecontent
+        EzXML.nodecontent
     end
 
     return URI(final_url)

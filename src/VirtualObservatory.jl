@@ -4,6 +4,7 @@ using VOTables
 import Tables: table
 using CURL_jll
 using DataPipes
+import EzXML
 using AccessorsExtra
 using FlexiMaps
 using StructArrays
