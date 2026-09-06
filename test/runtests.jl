@@ -44,7 +44,7 @@ end
 
     @test TAPService("http://tapvizier.cds.unistra.fr/TAPVizieR/tap") == TAPService(:vizier)
 
-    f = download(TAPService(:vizier), """ select top 50 * from "II/246/out" order by 2MASS """)
+    f = download(TAPService(:vizier), """ select top 50 * from "II/246/out" order by 2MASS """; method="GET")
     tbl_d = VirtualObservatory.VOTables.read(StructArray, f)
     f = download(TAPService(:vizier, format="CSV"), """ select top 50 * from "II/246/out" order by 2MASS """)
     @test startswith(readlines(f)[1], "RAJ2000,DEJ2000,errMaj,errMin,errPA")
@@ -62,6 +62,10 @@ end
     @test length(tbl) == 50
     @test tbl[49].RAJ2000 == 0.0001
     @test tbl[49].DEJ2000 == 34.987617
+
+    tbl = execute(TAPService(:vizier), """SELECT ID, z FROM "J/ApJ/923/67/mojave19" WHERE "MOJ1.5" = 'Y'"""; method="POST")
+    @test length(tbl) == 205
+    @test propertynames(tbl) == (:ID, :z)
 
     tbl = execute(TAPService(:vizier), """ select top 50 * from "II/246/out" order by 2MASS """; MAXREC=5, unitful=false, strict=false)
     @test length(tbl) <= 5

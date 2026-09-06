@@ -45,23 +45,28 @@ TAPTable(service, tablename, cols=All(); unitful=true, ra_col="ra", dec_col="dec
 StructArrays.StructArray(t::TAPTable; kwargs...) = execute(StructArray, t.service, "select * from \"$(t.tablename)\""; kwargs...)
 Base.download(t::TAPTable, path=tempname(); kwargs...) = download(t.service, "select * from \"$(t.tablename)\"", path; kwargs...)
 
-"""    execute([restype=StructArray], tap::TAPService, query::AbstractString; MAXREC=nothing, kwargs...)
+"""    execute([restype=StructArray], tap::TAPService, query::AbstractString; MAXREC=nothing, method, kwargs...)
 
 Execute the ADQL `query` at the specified TAP service, and return the result as a `StructArray` - a fully featured Julia table.
 
 `MAXREC` limits the number of result rows returned by the server. When the server truncates results, an error/warning is raised (controlled by the `strict` kwarg of `VOTables.read`).
 
+`method` specifies the HTTP method, defaulting to `"GET"` without uploads and `"POST"` with uploads.
+
 Other `kwargs` are passed to `VOTables.read`, for example specify `unitful=true` to parse columns with units into `Unitful.jl` values.
 """
 execute(tap::TAPService, query::AbstractString; upload=nothing, kwargs...) = execute(StructArray, tap, query; upload, kwargs...)
-function execute(T::Type, tap::TAPService, query::AbstractString; upload=nothing, MAXREC=nothing, cache=false, read_cache=cache, write_cache=cache, kwargs...)
-    file = download(tap, query; upload, MAXREC, cache, read_cache, write_cache)
+function execute(T::Type, tap::TAPService, query::AbstractString; upload=nothing, MAXREC=nothing, method::String=isnothing(upload) ? "GET" : "POST", cache=false, read_cache=cache, write_cache=cache, kwargs...)
+    file = download(tap, query; upload, MAXREC, method, cache, read_cache, write_cache)
     tbl = VOTables.read(T, file; kwargs...)
     rm(file)
     return tbl
 end
 
-function Base.download(tap::TAPService, query::AbstractString, path=tempname(); upload=nothing, MAXREC=nothing, cache=false, read_cache=cache, write_cache=cache)
+function Base.download(tap::TAPService, query::AbstractString, path=tempname(); upload=nothing, MAXREC=nothing, method::String=isnothing(upload) ? "GET" : "POST", cache=false, read_cache=cache, write_cache=cache)
+    method in ("GET", "POST") || throw(ArgumentError("method must be \"GET\" or \"POST\""))
+    isnothing(upload) || method == "POST" || throw(ArgumentError("uploads require method=\"POST\""))
+
     if read_cache || write_cache
         if !isnothing(upload)
             error("Caching queries with uploads is not supported")
@@ -89,28 +94,20 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
     # URL is the same regardless of uploading or not
     sync_url = @p tap.baseurl |> @modify(joinpath(_, "sync"), __.path)
 
-    # HTTP method, body, query are different for uploading vs not uploading
-    if isnothing(upload)
-        # not uploading
-        method = "GET"
+    request_params = Pair{String,Any}[[
+        "request" => "doQuery",
+        "lang" => "ADQL",
+        "query" => strip(query),];
+        isnothing(tap.format) ? [] : ["FORMAT" => tap.format];
+        isnothing(MAXREC) ? [] : ["MAXREC" => string(MAXREC)];
+    ]
+
+    if method == "GET"
         body = UInt8[]
-        http_query = Pair{String,Any}[[
-            "request" => "doQuery",
-            "lang" => "ADQL",
-            "query" => strip(query),];
-            isnothing(tap.format) ? [] : ["FORMAT" => tap.format];
-            isnothing(MAXREC) ? [] : ["MAXREC" => string(MAXREC)];
-        ]
+        http_query = request_params
     else
-        # uploading
-        method = "POST"
         http_query = []
-        formdata = Pair{String,Any}[[
-            "request" => "doQuery",
-            "lang" => "ADQL",
-            "query" => strip(query),];
-            isnothing(tap.format) ? [] : ["FORMAT" => tap.format];
-            isnothing(MAXREC) ? [] : ["MAXREC" => string(MAXREC)];
+        upload_params = isnothing(upload) ? Pair{String,Any}[] :
             @p pairs(upload) collect flatmap() do (k, tbl)
                     vot_io = IOBuffer()
                     VOTables.write(vot_io, tbl)
@@ -118,8 +115,8 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
 
                     ["UPLOAD" => "$k,param:$k",
                         string(k) => HTTP.Multipart("tbl.vot", vot_io, "application/x-votable+xml")]
-            end;
-        ]
+            end
+        formdata = [request_params; upload_params]
         body = HTTP.Form(formdata)
     end
 
