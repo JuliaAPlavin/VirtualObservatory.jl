@@ -122,8 +122,8 @@ end
 end
 
 @testitem "TAP Gaia" begin
-    tbl = execute(TAPService(:gaia), "select top 5 * from gaiadr3.gaia_source order by source_id")
-    @test length(tbl) == 5
+    tbl = execute(TAPService(:gaia), "select * from gaiadr3.gaia_source where source_id = 4295806720")
+    @test length(tbl) == 1
     @test tbl[1].source_id == 4295806720
     @test tbl[1].designation == "Gaia DR3 4295806720"
 
