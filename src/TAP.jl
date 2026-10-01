@@ -125,22 +125,17 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
         # 1. Use require_ssl_verification=false to match the previous use of
         #    curl's --insecure option (even though tests pass without it).
         #
-        # 2. Use pool=HTTP.Pool(1) to make tests pass (avoids concurrency
-        #    issues?)
-        #
         # The user can override these and/or use other HTTP.request kwargs by
         # putting them in the HTTP_REQUEST_OPTIONS Dict{Symbol,Any}.
         headers = []
         resp = HTTP.request(method, sync_url, headers, body;
             require_ssl_verification=false, # Allow user to override these...
-            pool=HTTP.Pool(1),
             status_exception=false,
             HTTP_REQUEST_OPTIONS..., # ...with kwargs given here...
             query=http_query, response_stream # ...but not these
         )
-        if HTTP.iserror(resp)
-            e = HTTP.StatusError(resp.status, method, string(sync_url), resp)
-            @error "HTTP request failed" e
+        if !(200 <= resp.status < 300)
+            @error "HTTP request failed" resp.status method sync_url
         end
     end
 
