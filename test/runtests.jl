@@ -37,6 +37,12 @@ using TestItemRunner
     @test c[2].Epoch == Date(2006, 12, 1)
 end
 
+@testitem "vizier catalog mirror" begin
+    c = table(VizierCatalog("J/ApJ/923/67/table2"; unitful=false, baseurl="https://vizier.cfa.harvard.edu"))
+    @test c.recno == 1:7728
+    @test c[1].ID == "0003+380"
+end
+
 @testitem "TAP vizier" begin
     using VirtualObservatory: StructArray
     using DictArrays
