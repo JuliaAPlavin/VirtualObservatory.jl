@@ -50,25 +50,23 @@ end
 
 
 function vizier_xmatch_vot(A, B, maxsep)
-    params_A = @p xmatch_catalog_to_form_params(A) |> @modify(k -> "$(k)1", __ |> Elements() |> first)
-    params_B = @p xmatch_catalog_to_form_params(B) |> @modify(k -> "$(k)2", __ |> Elements() |> first)
     form = HTTP.Form([
         ["REQUEST" => "xmatch", "distMaxArcsec" => string(rad2deg(maxsep) * 60^2), "RESPONSEFORMAT" => "votable"];
-        params_A;
-        params_B;
+        xmatch_catalog_to_form_params(A, 1);
+        xmatch_catalog_to_form_params(B, 2);
     ])
     http_download("POST", "https://cdsxmatch.u-strasbg.fr/xmatch/api/v1/sync"; body=form)
 end
 
-function xmatch_catalog_to_form_params((c, _)::Tuple{VizierCatalog, typeof(identity)})
-    params = ["cat" => "vizier:$(c.id)"]
+function xmatch_catalog_to_form_params((c, _)::Tuple{VizierCatalog, typeof(identity)}, i)
+    params = Pair{String,Any}["cat$i" => "vizier:$(c.id)"]
     if c.cols isa Cols
-        push!(params, "cols" => _colspec_to_urlparam(c.cols))
+        push!(params, "cols$i" => _colspec_to_urlparam(c.cols))
     end
     return params
 end
 
-function xmatch_catalog_to_form_params((c, coordsf)::Tuple{<:AbstractVector, <:Any})
+function xmatch_catalog_to_form_params((c, coordsf)::Tuple{<:AbstractVector, <:Any}, i)
     tbl = @p let
         c
         StructArray(
@@ -86,5 +84,5 @@ function xmatch_catalog_to_form_params((c, coordsf)::Tuple{<:AbstractVector, <:A
     csv_io = IOBuffer()
     CSV.write(csv_io, tbl)
     seekstart(csv_io)
-    ["cat" => HTTP.Multipart("table.csv", csv_io, "text/csv"), "colRA" => "_ra_d", "colDec" => "_dec_d"]
+    Pair{String,Any}["cat$i" => HTTP.Multipart("cat$i.csv", csv_io, "text/csv"), "colRA$i" => "_ra_d", "colDec$i" => "_dec_d"]
 end
