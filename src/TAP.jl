@@ -105,7 +105,10 @@ struct TAPTable
 end
 TAPTable(service, tablename, cols=All(); unitful=true, ra_col="ra", dec_col="dec") = TAPTable(service, tablename, unitful, ra_col, dec_col, cols)
 
-_select_query(t::TAPTable) = "SELECT * FROM $(adql_table(t.tablename))"
+_select_list(::All, prefix="") = "$(prefix)*"
+_select_list(cols::Cols, prefix="") = join(map(c -> prefix * adql_column(c), _colnames(cols)), ", ")
+
+_select_query(t::TAPTable) = "SELECT $(_select_list(t.cols)) FROM $(adql_table(t.tablename))"
 
 StructArrays.StructArray(t::TAPTable; kwargs...) = execute(StructArray, t.service, _select_query(t); kwargs...)
 Base.download(t::TAPTable, path=tempname(); kwargs...) = download(t.service, _select_query(t), path; kwargs...)

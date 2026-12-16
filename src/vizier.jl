@@ -29,9 +29,11 @@ function Base.download(c::VizierCatalog, path=tempname())
     http_download("GET", "$(c.baseurl)/viz-bin/votable", path; query)
 end
 
+_colnames(cols::Cols{<:Tuple}) = cols.cols
+_colnames(cols::Cols{<:Tuple{Union{Tuple,Vector}}}) = only(cols.cols)
+
 _colspec_to_urlparam(::All) = "**"
-_colspec_to_urlparam(cols::Cols{<:Tuple}) = join(cols.cols, ",")
-_colspec_to_urlparam(cols::Cols{<:Tuple{Union{Tuple,Vector}}}) = join(only(cols.cols), ",")
+_colspec_to_urlparam(cols::Cols) = join(_colnames(cols), ",")
 
 _table_type_from_coldef(_) = StructArray
 

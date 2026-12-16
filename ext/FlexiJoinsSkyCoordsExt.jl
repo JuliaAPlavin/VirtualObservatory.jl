@@ -4,7 +4,7 @@ using FlexiJoins: ByDistance, swap_sides
 import FlexiJoins: innerjoin
 using SkyCoords
 using VirtualObservatory
-using VirtualObservatory: vizier_xmatch_vot, mapinsert, adql_table
+using VirtualObservatory: vizier_xmatch_vot, mapinsert, adql_table, adql_column, _select_list
 using VirtualObservatory.DataPipes, VirtualObservatory.VOTables, VirtualObservatory.AccessorsExtra, VirtualObservatory.StructArrays
 
 
@@ -64,12 +64,12 @@ function innerjoin(
 	query = """
 		SELECT
 			my.my_key,
-			$(_cols_to_sql(datas[1].cols))
+			$(_select_list(datas[1].cols, "taptbl."))
 		FROM TAP_UPLOAD.my
 		JOIN $(adql_table(datas[1].tablename)) AS taptbl
 		ON 1 = CONTAINS(
 			POINT(my.ra_d, my.dec_d),
-			CIRCLE(taptbl.$(datas[1].ra_col), taptbl.$(datas[1].dec_col), $(rad2deg(cond.max)))
+			CIRCLE(taptbl.$(adql_column(datas[1].ra_col)), taptbl.$(adql_column(datas[1].dec_col)), $(rad2deg(cond.max)))
 		)
 		"""
 
@@ -79,8 +79,5 @@ function innerjoin(
 	vot_viz = delete(vot_xmatch, @optics _.my_key)
 	StructArray(NamedTuple{keys(datas)}((vot_viz, view(datas[2], vot_xmatch.my_key))))
 end
-
-_cols_to_sql(::All) = "taptbl.*"
-_cols_to_sql(cols::Cols) = VirtualObservatory._colspec_to_urlparam(cols)
 
 end

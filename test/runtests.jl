@@ -246,7 +246,13 @@ end
     using VirtualObservatory: StructArray
     using DictArrays
 
+    using VirtualObservatory: _select_query
+    @test _select_query(TAPTable(TAPService(:vizier), "J/x/y")) == "SELECT * FROM \"J/x/y\""
+    @test _select_query(TAPTable(TAPService(:vizier), "J/x/y", Cols(:_RAJ2000, :DEJ2000))) == "SELECT \"_RAJ2000\", DEJ2000 FROM \"J/x/y\""
+    @test _select_query(TAPTable(TAPService(:gaia), "s.t", Cols([:a, "size"]))) == "SELECT a, \"size\" FROM s.t"
+
     @test length(StructArray(TAPTable(TAPService(:gaia), "gaiadr3.vari_classifier_definition"))) == 1
+    @test propertynames(StructArray(TAPTable(TAPService(:gaia), "gaiadr3.vari_classifier_definition", Cols(:classifier_name)))) == (:classifier_name,)
 
     tbl = TAPTable(TAPService(:vizier), "J/ApJ/923/67/table2")
     A = StructArray(tbl)
