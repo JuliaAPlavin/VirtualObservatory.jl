@@ -259,6 +259,37 @@ end
     @test adql_number(1 // 4) == "0.25"
     @test_throws ArgumentError adql_number(Inf)
     @test_throws ArgumentError adql_number(NaN)
+
+    using VirtualObservatory: adql_string
+    @test adql_string("gaiadr3.gaia_source") == "'gaiadr3.gaia_source'"
+    @test adql_string("O'Brien") == "'O''Brien'"
+    @test adql_string("") == "''"
+end
+
+@testitem "TAP_SCHEMA" begin
+    for (svc, tablename, colname) in [
+            (:gaia, "gaiadr3.gaia_source", "designation"),
+            (:gavo, "ivoa.obscore", "obs_publisher_did"),
+            (:cadc, "caom2.Observation", "observationID"),
+        ]
+        tap = TAPService(svc)
+
+        T = VirtualObservatory.tables(tap)
+        @test (:schema_name, :table_name, :table_type, :description, :utype) ⊆ propertynames(T)
+        @test tablename ∈ T.table_name
+
+        C = VirtualObservatory.columns(tap, tablename)
+        @test (:table_name, :column_name, :description, :unit, :ucd, :utype, :datatype, :principal, :indexed, :std) ⊆ propertynames(C)
+        @test all(==(tablename), C.table_name)
+        @test colname ∈ C.column_name
+        @test allunique(C.column_name)
+        @test isequal(VirtualObservatory.columns(TAPTable(tap, tablename)), C)
+
+        @test isempty(VirtualObservatory.columns(tap, "no.such_table'"))
+    end
+
+    svc = VOService(:cadc)
+    @test isequal(VirtualObservatory.columns(svc, "caom2.Observation"), VirtualObservatory.columns(TAPService(:cadc), "caom2.Observation"))
 end
 
 @testitem "TAPTable" begin

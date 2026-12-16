@@ -26,6 +26,8 @@ Instances of `TAPService` can be created by passing either a base URL of the ser
 $(@p keys(_TAP_SERVICES) |> collect |> sort |> map("`:$_`") |> join(__, ", ")).
 
 A `TAPService` aims to follow the `DBInterface` interface, with query execution as the main feature: `execute(tap, query::String)`.
+
+Tables and columns available at the service are listed by `VirtualObservatory.tables(tap)` and `VirtualObservatory.columns(tap, tablename)`.
 """ TAPService
 
 connect(::Type{TAPService}, args...) = TAPService(args...)
@@ -105,6 +107,13 @@ function adql_number(x::Real)
     return string(float(x))
 end
 
+"""
+    adql_string(s::AbstractString)
+
+Render a string as an ADQL character literal.
+"""
+adql_string(s::AbstractString) = "'" * replace(s, "'" => "''") * "'"
+
 struct TAPTable
     service::TAPService
     tablename::String
@@ -122,6 +131,28 @@ _select_query(t::TAPTable) = "SELECT $(_select_list(t.cols)) FROM $(adql_table(t
 
 StructArrays.StructArray(t::TAPTable; kwargs...) = execute(StructArray, t.service, _select_query(t); kwargs...)
 Base.download(t::TAPTable, path=tempname(); kwargs...) = download(t.service, _select_query(t), path; kwargs...)
+
+"""
+    VirtualObservatory.tables(tap::TAPService; kwargs...)
+
+Tables available at the TAP service, as listed in its `TAP_SCHEMA.tables`: one row per table, with `schema_name`, `table_name`, `table_type`, `description`, `utype`, and any additional columns the service provides.
+
+`kwargs` are passed to `execute`, for example `cache=true`.
+"""
+tables(tap::TAPService; kwargs...) = execute(tap, "SELECT * FROM TAP_SCHEMA.tables"; kwargs...)
+
+"""
+    VirtualObservatory.columns(tap::TAPService, tablename::AbstractString; kwargs...)
+    VirtualObservatory.columns(t::TAPTable; kwargs...)
+
+Columns of the table `tablename` at the TAP service, as listed in its `TAP_SCHEMA.columns`: one row per column, with `column_name`, `datatype`, `unit`, `ucd`, `description`, and other columns the service provides.
+`tablename` must be written exactly as in the `table_name` column of `VirtualObservatory.tables(tap)`, for example `"gaiadr3.gaia_source"`.
+
+`kwargs` are passed to `execute`, for example `cache=true`.
+"""
+columns(tap::TAPService, tablename::AbstractString; kwargs...) =
+    execute(tap, "SELECT * FROM TAP_SCHEMA.columns WHERE table_name = $(adql_string(tablename))"; kwargs...)
+columns(t::TAPTable; kwargs...) = columns(t.service, t.tablename; kwargs...)
 
 """    execute([restype=StructArray], tap::TAPService, query::AbstractString; MAXREC=nothing, method, kwargs...)
 

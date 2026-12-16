@@ -75,6 +75,8 @@ VOService(service::Symbol) = VOService(
 
 execute(svc::VOService, args...; kwargs...) = execute(svc.tap, args...; kwargs...)
 execute(T::Type, svc::VOService, args...; kwargs...) = execute(T, svc.tap, args...; kwargs...)
+tables(svc::VOService; kwargs...) = tables(svc.tap; kwargs...)
+columns(svc::VOService, tablename::AbstractString; kwargs...) = columns(svc.tap, tablename; kwargs...)
 
 datalink_table(svc::VOService, args...; kwargs...) = datalink_table(svc.datalink, args...; kwargs...)
 
