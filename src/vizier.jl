@@ -25,11 +25,7 @@ end
 VizierCatalog(id, cols=All(); kwargs...) = VizierCatalog(; id, cols, kwargs...)
 
 function Base.download(c::VizierCatalog, path=tempname())
-    # output = IOBuffer()
-    # Downloads.request("https://vizier.cds.unistra.fr/viz-bin/votable"; method="POST", input=IOBuffer("""-source=$(c.id)&$(c.params_string)"""), output)
-    # seekstart(output)
-    # write(path, output)
-    download("$(c.baseurl)/viz-bin/votable?-source=$(c.id)&-out=$(_colspec_to_urlparam(c.cols))&$(c.params_string)", path)
+    http_download("GET", "$(c.baseurl)/viz-bin/votable?-source=$(c.id)&-out=$(_colspec_to_urlparam(c.cols))&$(c.params_string)", path)
 end
 
 _colspec_to_urlparam(::All) = "**"
@@ -55,20 +51,12 @@ end
 function vizier_xmatch_vot(A, B, maxsep)
     params_A = @p xmatch_catalog_to_form_params(A) |> @modify(k -> "$(k)1", __ |> Elements() |> first)
     params_B = @p xmatch_catalog_to_form_params(B) |> @modify(k -> "$(k)2", __ |> Elements() |> first)
-    params = vcat(params_A, params_B)
-    params_cmd = @p params |> map("-F$(first(_))=$(last(_))")
-    outvot = tempname()
-    # XXX: couldn't make the same request with HTTP.jl
-    run(pipeline(`
-        $(curl()) -X POST
-        -F REQUEST=xmatch
-        -F distMaxArcsec=$(rad2deg(maxsep) * 60^2)
-        -F RESPONSEFORMAT=votable
-        --output $(outvot)
-        $(params_cmd)
-        http://cdsxmatch.u-strasbg.fr/xmatch/api/v1/sync
-    `))
-    return outvot
+    form = HTTP.Form([
+        ["REQUEST" => "xmatch", "distMaxArcsec" => string(rad2deg(maxsep) * 60^2), "RESPONSEFORMAT" => "votable"];
+        params_A;
+        params_B;
+    ])
+    http_download("POST", "http://cdsxmatch.u-strasbg.fr/xmatch/api/v1/sync"; body=form)
 end
 
 function xmatch_catalog_to_form_params((c, _)::Tuple{VizierCatalog, typeof(identity)})
@@ -94,7 +82,8 @@ function xmatch_catalog_to_form_params((c, coordsf)::Tuple{<:AbstractVector, <:A
         )
         @delete __.coords
     end
-    csv_file = tempname()
-    tbl |> CSV.write(csv_file)
-    ["cat" => "@$csv_file", "colRA" => "_ra_d", "colDec" => "_dec_d"]
+    csv_io = IOBuffer()
+    CSV.write(csv_io, tbl)
+    seekstart(csv_io)
+    ["cat" => HTTP.Multipart("table.csv", csv_io, "text/csv"), "colRA" => "_ra_d", "colDec" => "_dec_d"]
 end

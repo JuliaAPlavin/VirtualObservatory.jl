@@ -25,9 +25,6 @@ Instances of `TAPService` can be created by passing either a base URL of the ser
 $(@p keys(_TAP_SERVICES) |> collect |> sort |> map("`:$_`") |> join(__, ", ")).
 
 A `TAPService` aims to follow the `DBInterface` interface, with query execution as the main feature: `execute(tap, query::String)`.
-
-`TAPService` queries use `HTTP.request`. Keyword arguments for `HTTP.request` may be given in the `VirtualObservator.HTTP_REQUEST_OPTIONS` `Dict`.
-See the docstrings for `HTTP_REQUEST_OPTIONS` and `HTTP.request` for more details.
 """ TAPService
 
 connect(::Type{TAPService}, args...) = TAPService(args...)
@@ -120,20 +117,7 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
         body = HTTP.Form(formdata)
     end
 
-    # Now make request and write response body to path
-    open(path, "w") do response_stream
-        # The user can override these and/or use other HTTP.request kwargs by
-        # putting them in the HTTP_REQUEST_OPTIONS Dict{Symbol,Any}.
-        headers = []
-        resp = HTTP.request(method, sync_url, headers, body;
-            status_exception=false, # Allow user to override these...
-            HTTP_REQUEST_OPTIONS..., # ...with kwargs given here...
-            query=http_query, response_stream # ...but not these
-        )
-        if !(200 <= resp.status < 300)
-            @error "HTTP request failed" resp.status method sync_url
-        end
-    end
+    http_download(method, sync_url, path; query=http_query, body)
 
     if write_cache
         insert!(cache_dct, cache_key, (;query, response=read(path, String)))

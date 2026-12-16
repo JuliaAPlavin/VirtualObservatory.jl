@@ -15,7 +15,7 @@ DataLinkService(service::Symbol) = DataLinkService(_DATALINK_SERVICES_ARGS[servi
 
 
 function datalink_table(dl::DataLinkService, row; kwargs...)
-    file = download(URI(dl.datalink_url, query="ID" => row.publisherID))
+    file = http_download("GET", URI(dl.datalink_url, query="ID" => row.publisherID))
     tbl = VOTables.read(file; kwargs...)
     rm(file)
     return tbl
@@ -24,7 +24,7 @@ end
 
 function find_capability_url(service_uri, capability, registry_url)
     caps_url = @p let
-        download(registry_url)
+        http_download("GET", registry_url)
         readlines()
         filter(!isempty(_) && !startswith(_, '#'))
         map(__ -> split(__, '=') |> map(strip) |> Pair(first(__), last(__)))
@@ -33,7 +33,7 @@ function find_capability_url(service_uri, capability, registry_url)
         String
     end
 
-    caps_file = download(caps_url)
+    caps_file = http_download("GET", caps_url)
     final_url = @p let
         EzXML.readxml(caps_file)
         EzXML.root

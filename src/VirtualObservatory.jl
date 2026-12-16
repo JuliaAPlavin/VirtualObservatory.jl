@@ -2,7 +2,6 @@ module VirtualObservatory
 
 using VOTables
 import Tables: table
-using CURL_jll
 using DataPipes
 import EzXML
 using AccessorsExtra
@@ -24,20 +23,29 @@ export
     VizierCatalog,
     table, execute, Cols, All, metadata, colmetadata
 
+"""
+`HTTP_REQUEST_OPTIONS` is a `Dict{Symbol,Any}` of keyword arguments passed to every `HTTP.request` made by `VirtualObservatory`,
+for example `HTTP_REQUEST_OPTIONS[:proxy] = "http://proxy.example.com:8080"`.
+Any `HTTP.request` keyword argument can be used, except for `query` and `response_stream`: they are set internally.
+"""
+const HTTP_REQUEST_OPTIONS = Dict{Symbol, Any}()
+
+"""
+Perform an HTTP request and stream the response body to `path`.
+"""
+function http_download(method::String, url, path=tempname(); query=nothing, body=UInt8[])
+    resp = open(path, "w") do io
+        HTTP.request(method, url, [], body; status_exception=false, HTTP_REQUEST_OPTIONS..., query, response_stream=io)
+    end
+    if !(200 <= resp.status < 300)
+        @error "HTTP request failed" resp.status method url
+    end
+    return path
+end
+
 include("TAP.jl")
 include("datalink.jl")
 include("vizier.jl")
-
-"""
-`HTTP_REQUEST_OPTIONS` is a `Dict{Symbol,Any}` that can be used to specify
-additional keyword arguments/values to be passed to `HTTP.request`.  Any of the
-keyword arguments supported by `HTTP.request` may be used, but `query` and
-`response_stream` will be ignored as they are specified internally.
-
-Currently, only `execute` for `TAPService` uses `HTTP.jl` so options specified
-here will not influence other service types.
-"""
-const HTTP_REQUEST_OPTIONS = Dict{Symbol, Any}()
 
 struct VOService
     tap::Union{Nothing,TAPService}
