@@ -122,15 +122,11 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
 
     # Now make request and write response body to path
     open(path, "w") do response_stream
-        # 1. Use require_ssl_verification=false to match the previous use of
-        #    curl's --insecure option (even though tests pass without it).
-        #
         # The user can override these and/or use other HTTP.request kwargs by
         # putting them in the HTTP_REQUEST_OPTIONS Dict{Symbol,Any}.
         headers = []
         resp = HTTP.request(method, sync_url, headers, body;
-            require_ssl_verification=false, # Allow user to override these...
-            status_exception=false,
+            status_exception=false, # Allow user to override these...
             HTTP_REQUEST_OPTIONS..., # ...with kwargs given here...
             query=http_query, response_stream # ...but not these
         )

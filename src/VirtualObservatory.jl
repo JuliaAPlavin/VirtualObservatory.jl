@@ -36,11 +36,6 @@ keyword arguments supported by `HTTP.request` may be used, but `query` and
 
 Currently, only `execute` for `TAPService` uses `HTTP.jl` so options specified
 here will not influence other service types.
-
-Hint: To match previous behavior, `VirtualObservatory` uses
-`require_ssl_verification=false`, but for additional security you can use:
-
-    HTTP_REQUEST_OPTIONS[:require_ssl_verification] = true
 """
 const HTTP_REQUEST_OPTIONS = Dict{Symbol, Any}()
 
