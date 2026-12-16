@@ -26,19 +26,35 @@ export
 """
 `HTTP_REQUEST_OPTIONS` is a `Dict{Symbol,Any}` of keyword arguments passed to every `HTTP.request` made by `VirtualObservatory`,
 for example `HTTP_REQUEST_OPTIONS[:proxy] = "http://proxy.example.com:8080"`.
-Any `HTTP.request` keyword argument can be used, except for `query` and `response_stream`: they are set internally.
+Any `HTTP.request` keyword argument can be used, except for `query`, `response_stream` and `status_exception`: they are set internally.
 """
 const HTTP_REQUEST_OPTIONS = Dict{Symbol, Any}()
 
 """
+Thrown when a remote service responds with a non-2xx HTTP status.
+`message` is the response body.
+"""
+struct VOServiceError <: Exception
+    status::Int
+    method::String
+    url::String
+    message::String
+end
+
+Base.showerror(io::IO, e::VOServiceError) = print(io, "VOServiceError: HTTP $(e.status) from $(e.method) $(e.url)\n", e.message)
+
+"""
 Perform an HTTP request and stream the response body to `path`.
+Throws `VOServiceError` on a non-2xx response, leaving no file behind.
 """
 function http_download(method::String, url, path=tempname(); query=nothing, body=UInt8[])
     resp = open(path, "w") do io
-        HTTP.request(method, url, [], body; status_exception=false, HTTP_REQUEST_OPTIONS..., query, response_stream=io)
+        HTTP.request(method, url, [], body; HTTP_REQUEST_OPTIONS..., query, response_stream=io, status_exception=false)
     end
     if !(200 <= resp.status < 300)
-        @error "HTTP request failed" resp.status method url
+        message = read(path, String)
+        rm(path)
+        throw(VOServiceError(resp.status, method, string(url), message))
     end
     return path
 end

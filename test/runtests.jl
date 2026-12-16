@@ -41,6 +41,8 @@ end
     c = table(VizierCatalog("J/ApJ/923/67/table2"; unitful=false, baseurl="https://vizier.cfa.harvard.edu"))
     @test c.recno == 1:7728
     @test c[1].ID == "0003+380"
+
+    @test_throws VirtualObservatory.VOServiceError table(VizierCatalog("J/ApJ/923/67/table2"; baseurl="https://vizier.idia.ac.za/nonexistent"))
 end
 
 @testitem "TAP vizier" begin
@@ -135,6 +137,12 @@ end
 
     mytbl = [(a=1, b="xx")]
     @test execute(TAPService(:gaia), "select * from TAP_UPLOAD.my"; upload=(my=mytbl,)) == mytbl
+
+    @test_throws VirtualObservatory.VOServiceError execute(TAPService(:gaia), "select nonsense from nothing")
+    @test_throws "Unknown table \"nothing\"" execute(TAPService(:gaia), "select nonsense from nothing")
+    f = tempname()
+    @test_throws VirtualObservatory.VOServiceError download(TAPService(:gaia), "select nonsense from nothing", f)
+    @test !isfile(f)
 end
 
 @testitem "TAP cadc" begin
