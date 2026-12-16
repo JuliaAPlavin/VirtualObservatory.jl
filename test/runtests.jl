@@ -215,8 +215,8 @@ end
     @test J.tbl[5] === tbl[2]
 end
 
-@testitem "ADQL names" begin
-    using VirtualObservatory: adql_table, adql_column
+@testitem "ADQL rendering" begin
+    using VirtualObservatory: adql_table, adql_column, adql_number
 
     @test adql_table("basic") == "basic"
     @test adql_table("gaiadr3.gaia_source") == "gaiadr3.gaia_source"
@@ -240,6 +240,14 @@ end
     @test adql_column("\"x\"") == "\"x\""
     @test adql_column("ra\n") == "\"ra\n\""
     @test_throws ArgumentError adql_column("")
+
+    @test adql_number(0.5) == "0.5"
+    @test adql_number(1e-8) == "1.0e-8"
+    @test adql_number(1f0 / 60) == "0.016666668"
+    @test adql_number(2) == "2.0"
+    @test adql_number(1 // 4) == "0.25"
+    @test_throws ArgumentError adql_number(Inf)
+    @test_throws ArgumentError adql_number(NaN)
 end
 
 @testitem "TAPTable" begin
@@ -280,6 +288,8 @@ end
     @test Js[1].gaiatbl.ra == 0.009436913982298727u"°"
     @test Js.tbl[1] === tbl[1]
     @test "Gaia DR3 2467675250918702592" in map(x -> x.gaiatbl.designation, Js)
+
+    @test_throws ArgumentError innerjoin((; tbl, gaiatbl), by_distance(:coords, identity, separation, <=(Inf)))
 
     gaiatbl = TAPTable(TAPService(:gaia), "gaiadr3.gaia_source", Cols(:designation, :ra))
     J = innerjoin((; tbl, gaiatbl), by_distance(:coords, identity, separation, <=(deg2rad(1/60))))

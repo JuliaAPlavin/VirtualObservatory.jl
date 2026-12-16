@@ -95,6 +95,16 @@ function adql_table(name::AbstractString)
         _adql_delimited(name)
 end
 
+"""
+    adql_number(x::Real)
+
+Render a finite real number as an ADQL numeric literal.
+"""
+function adql_number(x::Real)
+    isfinite(x) || throw(ArgumentError("ADQL has no literal for $x"))
+    return string(float(x))
+end
+
 struct TAPTable
     service::TAPService
     tablename::String
