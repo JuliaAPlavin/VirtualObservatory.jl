@@ -151,11 +151,20 @@ end
 end
 
 @testitem "TAP cache" begin
-    VirtualObservatory.with_scratch_directory(tempdir()) do
+    VirtualObservatory.with_scratch_directory(mktempdir()) do
         q = "select top 5 * from caom2.Observation order by observationURI"
         tbl = execute(TAPService(:cadc), q)
         @test isequal(tbl, execute(TAPService(:cadc), q, cache=true))
         @test isequal(tbl, execute(TAPService(:cadc), q, cache=true))
+
+        @test length(execute(TAPService(:cadc), q; MAXREC=2, strict=false, cache=true)) == 2
+        @test length(execute(TAPService(:cadc), q; cache=true)) == 5
+
+        f = download(TAPService(:cadc, format="csv"), q; cache=true)
+        @test !occursin("<VOTABLE", read(f, String))
+
+        @test only(execute(TAPService(:cadc), "select top 1 'a  b' as s from caom2.Observation"; cache=true)).s == "a  b"
+        @test only(execute(TAPService(:cadc), "select top 1 'a b' as s from caom2.Observation"; cache=true)).s == "a b"
     end
 
     # mytbl = [(a=1, b="xx")]

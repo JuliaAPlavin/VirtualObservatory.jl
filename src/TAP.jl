@@ -145,6 +145,13 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
     method in ("GET", "POST") || throw(ArgumentError("method must be \"GET\" or \"POST\""))
     isnothing(upload) || method == "POST" || throw(ArgumentError("uploads require method=\"POST\""))
 
+    sync_url = @p tap.baseurl |> @modify(joinpath(_, "sync"), __.path)
+    request_params = Pair{String,Any}[
+        ["request" => "doQuery", "lang" => "ADQL", "query" => strip(query)];
+        isnothing(tap.format) ? [] : ["FORMAT" => tap.format];
+        isnothing(MAXREC) ? [] : ["MAXREC" => string(MAXREC)];
+    ]
+
     if read_cache || write_cache
         if !isnothing(upload)
             error("Caching queries with uploads is not supported")
@@ -154,12 +161,11 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
             joinpath(@get_scratch!("cache"), "cache.db")
             SQLite.DB(__)
             SQLDictionary{
-                @NamedTuple{service_url::String, query_stripped::String},
-                @NamedTuple{query::String, response::String}}(
-                __, :TAP_downloads)
+                @NamedTuple{sync_url::String, request_params::String},
+                @NamedTuple{response::String}}(
+                __, :TAP_sync_responses)
         end
-        query_stripped = @p query strip() replace(__, r"\s+" => " ")
-        cache_key = (; service_url=string(tap.baseurl), query_stripped)
+        cache_key = (; sync_url=string(sync_url), request_params=escapeuri(request_params))
         if read_cache && haskey(cache_dct, cache_key)
             (;response) = cache_dct[cache_key]
             open(path, "w") do f
@@ -169,12 +175,6 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
         end
     end
 
-    sync_url = @p tap.baseurl |> @modify(joinpath(_, "sync"), __.path)
-    request_params = Pair{String,Any}[
-        ["request" => "doQuery", "lang" => "ADQL", "query" => strip(query)];
-        isnothing(tap.format) ? [] : ["FORMAT" => tap.format];
-        isnothing(MAXREC) ? [] : ["MAXREC" => string(MAXREC)];
-    ]
     if method == "GET"
         http_download(method, sync_url, path; query=request_params)
     else
@@ -188,7 +188,7 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
     end
 
     if write_cache
-        insert!(cache_dct, cache_key, (;query, response=read(path, String)))
+        insert!(cache_dct, cache_key, (;response=read(path, String)))
     end
 
     return path
