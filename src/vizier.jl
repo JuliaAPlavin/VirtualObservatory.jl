@@ -11,6 +11,7 @@ Arguments control accessing or processing the catalog:
 - `cols=All()`: only retrieve selected columns
 - `unitful=true`: whether to parse columns with units into `Unitful.jl` values
 - `table_format="votable"`: format of the downloaded table, only supported for downloading the raw file
+- `baseurl="https://vizier.cds.unistra.fr"`: VizieR server to download from, e.g. a mirror such as `"https://vizier.cfa.harvard.edu"`
 """
 Base.@kwdef struct VizierCatalog
     id::String
@@ -18,6 +19,7 @@ Base.@kwdef struct VizierCatalog
     unitful::Bool = true
     table_format::String = "votable"
     params_string::String = "-out.max=unlimited" # -out=_RAJ2000,_DEJ2000,_sed0,**
+    baseurl::String = "https://vizier.cds.unistra.fr"
 end
 
 VizierCatalog(id, cols=All(); kwargs...) = VizierCatalog(; id, cols, kwargs...)
@@ -27,7 +29,7 @@ function Base.download(c::VizierCatalog, path=tempname())
     # Downloads.request("https://vizier.cds.unistra.fr/viz-bin/votable"; method="POST", input=IOBuffer("""-source=$(c.id)&$(c.params_string)"""), output)
     # seekstart(output)
     # write(path, output)
-    download("https://vizier.cds.unistra.fr/viz-bin/votable?-source=$(c.id)&-out=$(_colspec_to_urlparam(c.cols))&$(c.params_string)", path)
+    download("$(c.baseurl)/viz-bin/votable?-source=$(c.id)&-out=$(_colspec_to_urlparam(c.cols))&$(c.params_string)", path)
 end
 
 _colspec_to_urlparam(::All) = "**"
