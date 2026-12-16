@@ -88,36 +88,23 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
         end
     end
 
-    # URL is the same regardless of uploading or not
     sync_url = @p tap.baseurl |> @modify(joinpath(_, "sync"), __.path)
-
-    request_params = Pair{String,Any}[[
-        "request" => "doQuery",
-        "lang" => "ADQL",
-        "query" => strip(query),];
+    request_params = Pair{String,Any}[
+        ["request" => "doQuery", "lang" => "ADQL", "query" => strip(query)];
         isnothing(tap.format) ? [] : ["FORMAT" => tap.format];
         isnothing(MAXREC) ? [] : ["MAXREC" => string(MAXREC)];
     ]
-
     if method == "GET"
-        body = UInt8[]
-        http_query = request_params
+        http_download(method, sync_url, path; query=request_params)
     else
-        http_query = []
-        upload_params = isnothing(upload) ? Pair{String,Any}[] :
-            @p pairs(upload) collect flatmap() do (k, tbl)
-                    vot_io = IOBuffer()
-                    VOTables.write(vot_io, tbl)
-                    seekstart(vot_io)
-
-                    ["UPLOAD" => "$k,param:$k",
-                        string(k) => HTTP.Multipart("tbl.vot", vot_io, "application/x-votable+xml")]
-            end
-        formdata = [request_params; upload_params]
-        body = HTTP.Form(formdata)
+        upload_params = isnothing(upload) ? Pair{String,Any}[] : @p pairs(upload) collect flatmap() do (k, tbl)
+            vot_io = IOBuffer()
+            VOTables.write(vot_io, tbl)
+            seekstart(vot_io)
+            ["UPLOAD" => "$k,param:$k", string(k) => HTTP.Multipart("tbl.vot", vot_io, "application/x-votable+xml")]
+        end
+        http_download(method, sync_url, path; body=HTTP.Form([request_params; upload_params]))
     end
-
-    http_download(method, sync_url, path; query=http_query, body)
 
     if write_cache
         insert!(cache_dct, cache_key, (;query, response=read(path, String)))
