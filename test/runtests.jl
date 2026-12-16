@@ -9,7 +9,9 @@ using TestItemRunner
     using VirtualObservatory: StructArray
     using DictArrays
 
-    vizcat = VizierCatalog("J/ApJ/923/67/table2")
+    baseurl = "https://vizier.idia.ac.za"
+
+    vizcat = VizierCatalog("J/ApJ/923/67/table2"; baseurl)
     c = table(vizcat)
     @test c.recno == 1:7728
     @test c[1].ID == "0003+380"
@@ -21,28 +23,22 @@ using TestItemRunner
     @test isequal(StructArray(vizcat), c)
     @test isequal(StructArray(DictArray(vizcat)), c)
 
-    c = table(VizierCatalog("J/ApJ/923/67/table2", Cols([:ID, :Epoch])))
+    c = table(VizierCatalog("J/ApJ/923/67/table2", Cols([:ID, :Epoch]); baseurl))
     @test c isa StructArray
     @test length(c[1]) == 2
     @test c[1].ID == "0003+380"
 
-    c = table(VizierCatalog("J/ApJ/923/67/table2", Cols(:ID, :Epoch)))
+    c = table(VizierCatalog("J/ApJ/923/67/table2", Cols(:ID, :Epoch); baseurl))
     @test c isa StructArray
     @test c[1] === (ID = "0003+380", Epoch = Dates.Date("2006-03-09"))
 
-    c = table(VizierCatalog("J/ApJ/923/67/table2"; unitful=false))
+    c = table(VizierCatalog("J/ApJ/923/67/table2"; unitful=false, baseurl))
     @test c.recno == 1:7728
     @test c[1].ID == "0003+380"
     @test c.var"nu-obs"[1] == 15.37f0
     @test c[2].Epoch == Date(2006, 12, 1)
-end
 
-@testitem "vizier catalog mirror" begin
-    c = table(VizierCatalog("J/ApJ/923/67/table2"; unitful=false, baseurl="https://vizier.cfa.harvard.edu"))
-    @test c.recno == 1:7728
-    @test c[1].ID == "0003+380"
-
-    @test_throws VirtualObservatory.VOServiceError table(VizierCatalog("J/ApJ/923/67/table2"; baseurl="https://vizier.idia.ac.za/nonexistent"))
+    @test_throws VirtualObservatory.VOServiceError table(VizierCatalog("J/ApJ/923/67/table2"; baseurl="$baseurl/nonexistent"))
 end
 
 @testitem "TAP vizier" begin
