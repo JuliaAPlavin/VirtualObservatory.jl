@@ -57,7 +57,7 @@ function vizier_xmatch_vot(A, B, maxsep)
         params_A;
         params_B;
     ])
-    http_download("POST", "http://cdsxmatch.u-strasbg.fr/xmatch/api/v1/sync"; body=form)
+    http_download("POST", "https://cdsxmatch.u-strasbg.fr/xmatch/api/v1/sync"; body=form)
 end
 
 function xmatch_catalog_to_form_params((c, _)::Tuple{VizierCatalog, typeof(identity)})
