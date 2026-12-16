@@ -49,13 +49,15 @@ function StructArrays.StructArray(c::VizierCatalog; kwargs...)
 end
 
 
+const XMATCH_URL = "https://cdsxmatch.u-strasbg.fr/xmatch/api/v1/sync"
+
 function vizier_xmatch_vot(A, B, maxsep)
     form = HTTP.Form([
         ["REQUEST" => "xmatch", "distMaxArcsec" => string(rad2deg(maxsep) * 60^2), "RESPONSEFORMAT" => "votable"];
         xmatch_catalog_to_form_params(A, 1);
         xmatch_catalog_to_form_params(B, 2);
     ])
-    http_download("POST", "https://cdsxmatch.u-strasbg.fr/xmatch/api/v1/sync"; body=form)
+    http_download("POST", XMATCH_URL; body=form)
 end
 
 function xmatch_catalog_to_form_params((c, _)::Tuple{VizierCatalog, typeof(identity)}, i)
