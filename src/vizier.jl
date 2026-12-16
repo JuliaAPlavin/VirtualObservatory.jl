@@ -25,7 +25,8 @@ end
 VizierCatalog(id, cols=All(); kwargs...) = VizierCatalog(; id, cols, kwargs...)
 
 function Base.download(c::VizierCatalog, path=tempname())
-    http_download("GET", "$(c.baseurl)/viz-bin/votable?-source=$(c.id)&-out=$(_colspec_to_urlparam(c.cols))&$(c.params_string)", path)
+    query = [["-source" => c.id, "-out" => _colspec_to_urlparam(c.cols)]; queryparampairs(c.params_string)]
+    http_download("GET", "$(c.baseurl)/viz-bin/votable", path; query)
 end
 
 _colspec_to_urlparam(::All) = "**"
