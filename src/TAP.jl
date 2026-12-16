@@ -10,6 +10,7 @@ _TAP_SERVICES = Dict(
     :ned => TAPService("https://ned.ipac.caltech.edu/tap"),
     :gaia => TAPService("https://gea.esac.esa.int/tap-server/tap"),
     :cadc => TAPService("https://ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/argus"),
+    :gavo => TAPService("https://dc.g-vo.org/tap"),
 )
 function TAPService(service::Symbol; kwargs...)
     svc = _TAP_SERVICES[service]
