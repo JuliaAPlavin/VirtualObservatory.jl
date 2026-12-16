@@ -188,7 +188,7 @@ function Base.download(tap::TAPService, query::AbstractString, path=tempname(); 
     end
 
     if write_cache
-        insert!(cache_dct, cache_key, (;response=read(path, String)))
+        set!(cache_dct, cache_key, (;response=read(path, String)))
     end
 
     return path

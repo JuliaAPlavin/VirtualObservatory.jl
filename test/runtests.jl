@@ -156,6 +156,8 @@ end
         tbl = execute(TAPService(:cadc), q)
         @test isequal(tbl, execute(TAPService(:cadc), q, cache=true))
         @test isequal(tbl, execute(TAPService(:cadc), q, cache=true))
+        @test isequal(tbl, execute(TAPService(:cadc), q, read_cache=false, write_cache=true))
+        @test isequal(tbl, execute(TAPService(:cadc), q, cache=true))
 
         @test length(execute(TAPService(:cadc), q; MAXREC=2, strict=false, cache=true)) == 2
         @test length(execute(TAPService(:cadc), q; cache=true)) == 5

@@ -12,7 +12,7 @@ using HTTP
 using URIs
 import DBInterface: connect, execute
 using DataAPI: Cols, All
-using SQLCollections: SQLDictionary
+using SQLCollections: SQLDictionary, set!
 import SQLite
 using Scratch
 
