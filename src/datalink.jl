@@ -15,7 +15,7 @@ DataLinkService(service::Symbol) = DataLinkService(_DATALINK_SERVICES_ARGS[servi
 
 
 function datalink_table(dl::DataLinkService, row; kwargs...)
-    file = http_download("GET", URI(dl.datalink_url, query="ID" => row.publisherID))
+    file = http_download("GET", dl.datalink_url; query=["ID" => row.publisherID])
     tbl = VOTables.read(file; kwargs...)
     rm(file)
     return tbl
