@@ -30,6 +30,71 @@ A `TAPService` aims to follow the `DBInterface` interface, with query execution 
 
 connect(::Type{TAPService}, args...) = TAPService(args...)
 
+# ADQL 2.1, sections 2.1.3 and 2.1.4
+const ADQL_RESERVED_WORDS = Set(split("""
+    ABSOLUTE ACTION ADD ALL ALLOCATE ALTER AND ANY ARE AS ASC ASSERTION AT AUTHORIZATION AVG
+    BEGIN BETWEEN BIT BIT_LENGTH BOTH BY
+    CASCADE CASCADED CASE CAST CATALOG CHAR CHARACTER CHAR_LENGTH CHARACTER_LENGTH CHECK CLOSE COALESCE COLLATE
+    COLLATION COLUMN COMMIT CONNECT CONNECTION CONSTRAINT CONSTRAINTS CONTINUE CONVERT CORRESPONDING COUNT CREATE
+    CROSS CURRENT CURRENT_DATE CURRENT_TIME CURRENT_TIMESTAMP CURRENT_USER CURSOR
+    DATE DAY DEALLOCATE DECIMAL DECLARE DEFAULT DEFERRABLE DEFERRED DELETE DESC DESCRIBE DESCRIPTOR DIAGNOSTICS
+    DISCONNECT DISTINCT DOMAIN DOUBLE DROP
+    ELSE END END-EXEC ESCAPE EXCEPT EXCEPTION EXEC EXECUTE EXISTS EXTERNAL EXTRACT
+    FALSE FETCH FIRST FLOAT FOR FOREIGN FOUND FROM FULL
+    GET GLOBAL GO GOTO GRANT GROUP HAVING HOUR
+    IDENTITY IMMEDIATE IN INDICATOR INITIALLY INNER INPUT INSENSITIVE INSERT INT INTEGER INTERSECT INTERVAL INTO IS ISOLATION
+    JOIN KEY LANGUAGE LAST LEADING LEFT LEVEL LIKE LOCAL LOWER
+    MATCH MAX MIN MINUTE MODULE MONTH
+    NAMES NATIONAL NATURAL NCHAR NEXT NO NOT NULL NULLIF NUMERIC
+    OCTET_LENGTH OF ON ONLY OPEN OPTION OR ORDER OUTER OUTPUT OVERLAPS
+    PAD PARTIAL POSITION PRECISION PREPARE PRESERVE PRIMARY PRIOR PRIVILEGES PROCEDURE PUBLIC
+    READ REAL REFERENCES RELATIVE RESTRICT REVOKE RIGHT ROLLBACK ROWS
+    SCHEMA SCROLL SECOND SECTION SELECT SESSION SESSION_USER SET SIZE SMALLINT SOME SPACE SQL SQLCODE SQLERROR SQLSTATE
+    SUBSTRING SUM SYSTEM_USER
+    TABLE TEMPORARY THEN TIME TIMESTAMP TIMEZONE_HOUR TIMEZONE_MINUTE TO TRAILING TRANSACTION TRANSLATE TRANSLATION TRIM TRUE
+    UNION UNIQUE UNKNOWN UPDATE UPPER USAGE USER USING
+    VALUE VALUES VARCHAR VARYING VIEW WHEN WHENEVER WHERE WITH WORK WRITE YEAR ZONE
+
+    ABS ACOS ASIN ATAN ATAN2 CEILING COS COT DEGREES EXP FLOOR LOG LOG10 MOD PI POWER RADIANS RAND ROUND SIN SQRT TAN TRUNCATE
+    AREA BOX CENTROID CIRCLE CONTAINS COORD1 COORD2 COORDSYS DISTANCE INTERSECTS POINT POLYGON REGION
+    BIGINT ILIKE IN_UNIT OFFSET TOP
+    """))
+
+_is_identifier_shaped(s) = occursin(r"\A[A-Za-z][A-Za-z0-9_]*\z", s)
+
+function _adql_delimited(s)
+    isempty(s) && throw(ArgumentError("ADQL identifier cannot be empty"))
+    return "\"" * replace(s, "\"" => "\"\"") * "\""
+end
+
+_adql_identifier(s) = _is_identifier_shaped(s) && uppercase(s) ∉ ADQL_RESERVED_WORDS ? s : _adql_delimited(s)
+
+"""
+    adql_column(name)
+
+Render a column name for an ADQL query, quoting it only where ADQL requires:
+names that don't start with a letter, contain characters other than letters, digits and underscores, or are reserved words.
+A name that already starts with `"` is taken as written.
+"""
+adql_column(name::Symbol) = adql_column(string(name))
+adql_column(name::AbstractString) = startswith(name, '"') ? name : _adql_identifier(name)
+
+"""
+    adql_table(name)
+
+Render a table name for an ADQL query.
+A name of up to three dot-separated identifier-shaped parts is a `[catalog.][schema.]table` reference: each part is quoted only if it is a reserved word.
+Any other name is a single table name, quoted as a whole: for example, VizieR `J/ApJ/923/67/table2`.
+A name that already starts with `"` is taken as written.
+"""
+function adql_table(name::AbstractString)
+    startswith(name, '"') && return name
+    parts = split(name, '.')
+    return length(parts) ≤ 3 && all(_is_identifier_shaped, parts) ?
+        join(map(_adql_identifier, parts), '.') :
+        _adql_delimited(name)
+end
+
 struct TAPTable
     service::TAPService
     tablename::String
@@ -40,8 +105,10 @@ struct TAPTable
 end
 TAPTable(service, tablename, cols=All(); unitful=true, ra_col="ra", dec_col="dec") = TAPTable(service, tablename, unitful, ra_col, dec_col, cols)
 
-StructArrays.StructArray(t::TAPTable; kwargs...) = execute(StructArray, t.service, "select * from \"$(t.tablename)\""; kwargs...)
-Base.download(t::TAPTable, path=tempname(); kwargs...) = download(t.service, "select * from \"$(t.tablename)\"", path; kwargs...)
+_select_query(t::TAPTable) = "SELECT * FROM $(adql_table(t.tablename))"
+
+StructArrays.StructArray(t::TAPTable; kwargs...) = execute(StructArray, t.service, _select_query(t); kwargs...)
+Base.download(t::TAPTable, path=tempname(); kwargs...) = download(t.service, _select_query(t), path; kwargs...)
 
 """    execute([restype=StructArray], tap::TAPService, query::AbstractString; MAXREC=nothing, method, kwargs...)
 

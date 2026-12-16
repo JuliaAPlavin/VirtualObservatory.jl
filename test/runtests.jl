@@ -215,9 +215,38 @@ end
     @test J.tbl[5] === tbl[2]
 end
 
+@testitem "ADQL names" begin
+    using VirtualObservatory: adql_table, adql_column
+
+    @test adql_table("basic") == "basic"
+    @test adql_table("gaiadr3.gaia_source") == "gaiadr3.gaia_source"
+    @test adql_table("caom2.Observation") == "caom2.Observation"
+    @test adql_table("cat.sch.tbl") == "cat.sch.tbl"
+    @test adql_table("public.basic") == "\"public\".basic"
+    @test adql_table("J/ApJ/923/67/table2") == "\"J/ApJ/923/67/table2\""
+    @test adql_table("J/A+A/1/table.dat") == "\"J/A+A/1/table.dat\""
+    @test adql_table("a.b.c.d") == "\"a.b.c.d\""
+    @test adql_table("a\"b") == "\"a\"\"b\""
+    @test adql_table("\"x\".y") == "\"x\".y"
+    @test_throws ArgumentError adql_table("")
+
+    @test adql_column(:designation) == "designation"
+    @test adql_column("RAJ2000") == "RAJ2000"
+    @test adql_column(:_RAJ2000) == "\"_RAJ2000\""
+    @test adql_column("MOJ1.5") == "\"MOJ1.5\""
+    @test adql_column("2MASS") == "\"2MASS\""
+    @test adql_column(:size) == "\"size\""
+    @test adql_column(:Value) == "\"Value\""
+    @test adql_column("\"x\"") == "\"x\""
+    @test adql_column("ra\n") == "\"ra\n\""
+    @test_throws ArgumentError adql_column("")
+end
+
 @testitem "TAPTable" begin
     using VirtualObservatory: StructArray
     using DictArrays
+
+    @test length(StructArray(TAPTable(TAPService(:gaia), "gaiadr3.vari_classifier_definition"))) == 1
 
     tbl = TAPTable(TAPService(:vizier), "J/ApJ/923/67/table2")
     A = StructArray(tbl)

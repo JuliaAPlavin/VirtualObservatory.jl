@@ -4,7 +4,7 @@ using FlexiJoins: ByDistance, swap_sides
 import FlexiJoins: innerjoin
 using SkyCoords
 using VirtualObservatory
-using VirtualObservatory: vizier_xmatch_vot, mapinsert
+using VirtualObservatory: vizier_xmatch_vot, mapinsert, adql_table
 using VirtualObservatory.DataPipes, VirtualObservatory.VOTables, VirtualObservatory.AccessorsExtra, VirtualObservatory.StructArrays
 
 
@@ -66,7 +66,7 @@ function innerjoin(
 			my.my_key,
 			$(_cols_to_sql(datas[1].cols))
 		FROM TAP_UPLOAD.my
-		JOIN $(datas[1].tablename) AS taptbl
+		JOIN $(adql_table(datas[1].tablename)) AS taptbl
 		ON 1 = CONTAINS(
 			POINT(my.ra_d, my.dec_d),
 			CIRCLE(taptbl.$(datas[1].ra_col), taptbl.$(datas[1].dec_col), $(rad2deg(cond.max)))
