@@ -5,7 +5,7 @@ end
 TAPService(baseurl::AbstractString; format=nothing) = TAPService(URI(baseurl), format)
 
 _TAP_SERVICES = Dict(
-    :vizier => TAPService("http://tapvizier.cds.unistra.fr/TAPVizieR/tap"),
+    :vizier => TAPService("https://tapvizier.cds.unistra.fr/TAPVizieR/tap"),
     :simbad => TAPService("https://simbad.u-strasbg.fr/simbad/sim-tap"),
     :ned => TAPService("https://ned.ipac.caltech.edu/tap"),
     :gaia => TAPService("https://gea.esac.esa.int/tap-server/tap"),

@@ -46,7 +46,7 @@ end
     using DictArrays
     using Unitful, UnitfulAngles, UnitfulAstro
 
-    @test TAPService("http://tapvizier.cds.unistra.fr/TAPVizieR/tap") == TAPService(:vizier)
+    @test TAPService("https://tapvizier.cds.unistra.fr/TAPVizieR/tap") == TAPService(:vizier)
 
     f = download(TAPService(:vizier), """ select top 50 * from "II/246/out" order by 2MASS """; method="GET")
     tbl_d = VirtualObservatory.VOTables.read(StructArray, f)

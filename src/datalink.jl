@@ -9,7 +9,7 @@ DataLinkService(service_id, capability, registry_url) =
     DataLinkService(service_id, capability, registry_url, find_capability_url(service_id, capability, registry_url))
 
 _DATALINK_SERVICES_ARGS = Dict(
-    :cadc => ("ivo://cadc.nrc.ca/caom2ops", "ivo://ivoa.net/std/DataLink#links-1.0", URI("http://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/reg/resource-caps")),
+    :cadc => ("ivo://cadc.nrc.ca/caom2ops", "ivo://ivoa.net/std/DataLink#links-1.0", URI("https://ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/reg/resource-caps")),
 )
 DataLinkService(service::Symbol) = DataLinkService(_DATALINK_SERVICES_ARGS[service]...)
 
