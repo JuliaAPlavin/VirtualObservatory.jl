@@ -5,7 +5,7 @@ A catalog from the [VizieR](https://vizier.u-strasbg.fr/) database, identified b
 Main capabilities:
 - Download as a raw file: `download(::VizierCatalog)`
 - Retrieve as a Julia table (`StructArray`): `table(::VizierCatalog)`
-- Crossmatch using the [CDS X-Match service](https://cdsxmatch.u-strasbg.fr/xmatch): the `FlexiJoins` interface, `innerjoin((; ::VizierCatalog, tbl), by_distance(identity, ..., separation, <=(...)))`
+- Crossmatch using the [CDS X-Match service](https://cdsxmatch.cds.unistra.fr/xmatch): the `FlexiJoins` interface, `innerjoin((; ::VizierCatalog, tbl), by_distance(identity, ..., separation, <=(...)))`
 
 Arguments control accessing or processing the catalog:
 - `cols=All()`: only retrieve selected columns
@@ -49,7 +49,7 @@ function StructArrays.StructArray(c::VizierCatalog; kwargs...)
 end
 
 
-const XMATCH_URL = "https://cdsxmatch.u-strasbg.fr/xmatch/api/v1/sync"
+const XMATCH_URL = "https://cdsxmatch.cds.unistra.fr/xmatch/api/v1/sync"
 
 function vizier_xmatch_vot(A, B, maxsep)
     form = HTTP.Form([
